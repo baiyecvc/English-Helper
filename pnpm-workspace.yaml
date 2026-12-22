@@ -1,0 +1,7 @@
+packages:
+  - client
+  - server
+nodeLinker: hoisted
+allowBuilds:
+  esbuild: true
+  tesseract.js: true
