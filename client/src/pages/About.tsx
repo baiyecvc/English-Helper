@@ -9,7 +9,7 @@ export default function About() {
         <div className="space-y-3 text-left bg-slate-50 rounded-xl p-4 mb-6">
           <div className="flex justify-between items-center">
             <span className="text-slate-500 text-sm">创作者</span>
-            <span className="font-medium">白夜cvc</span>
+            <span className="font-medium">DylanT^T</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-slate-500 text-sm">联系方式</span>
