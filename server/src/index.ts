@@ -1,4 +1,7 @@
 import 'dotenv/config';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
 import { initDatabase } from './services/store.js';
@@ -23,6 +26,18 @@ app.use('/api/articles', articlesRoutes);
 app.use('/api/vocab', vocabRoutes);
 app.use('/api/review', reviewRoutes);
 app.use('/api/history', historyRoutes);
+
+// 托管前端静态文件（前端构建后复制到 public 目录，实现前后端同域名）
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const staticDir = path.join(__dirname, '../public');
+if (fs.existsSync(staticDir)) {
+  app.use(express.static(staticDir));
+  // SPA fallback：非 /api 的请求都返回 index.html
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(staticDir, 'index.html'));
+  });
+}
 
 async function start() {
   await initDatabase();
