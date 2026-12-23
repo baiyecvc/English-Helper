@@ -30,9 +30,10 @@ export default function WordConfirm({
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [newWord, setNewWord] = useState('');
   const [correcting, setCorrecting] = useState(false);
-  const [correctResult, setCorrectResult] = useState<
-    { original: string; corrected: string }[] | null
-  >(null);
+  const [correctResult, setCorrectResult] = useState<{
+    removed: string[];
+    corrected: { original: string; corrected: string }[];
+  } | null>(null);
 
   function toggle(idx: number) {
     setItems((prev) =>
@@ -69,21 +70,10 @@ export default function WordConfirm({
     setCorrecting(true);
     try {
       const res = await wordsApi.correct(words);
-      const map = new Map(
-        res.corrections.map((c) => [c.original.toLowerCase(), c.corrected])
-      );
-      const changed: { original: string; corrected: string }[] = [];
-      const nextItems = items.map((it) => {
-        const key = it.word.trim().toLowerCase();
-        const corrected = map.get(key);
-        if (corrected && corrected.toLowerCase() !== key) {
-          changed.push({ original: it.word, corrected });
-          return { ...it, word: corrected };
-        }
-        return it;
-      });
-      setItems(nextItems);
-      setCorrectResult(changed);
+      // 用清洗后的单词列表替换，全部勾选
+      const cleaned = res.words.filter((w) => w && w.trim());
+      setItems(cleaned.map((w) => ({ word: w, selected: true })));
+      setCorrectResult({ removed: res.removed, corrected: res.corrected });
     } catch {
       setCorrectResult(null);
     } finally {
@@ -129,22 +119,25 @@ export default function WordConfirm({
         </button>
       </div>
       {correctResult !== null && !correcting && (
-        <div
-          className={
-            'mb-3 text-sm rounded-lg px-3 py-2 ' +
-            (correctResult.length > 0
-              ? 'bg-green-50 text-green-700'
-              : 'text-slate-400')
-          }
-        >
-          {correctResult.length > 0
-            ? '已自动更正 ' +
-              correctResult.length +
-              ' 个单词：' +
-              correctResult
+        <div className="mb-3 text-sm rounded-lg px-3 py-2 bg-green-50 text-green-700">
+          {correctResult.removed.length > 0 && (
+            <p>
+              已删除 {correctResult.removed.length} 个噪声词：
+              {correctResult.removed.join('、')}
+            </p>
+          )}
+          {correctResult.corrected.length > 0 && (
+            <p>
+              已纠正 {correctResult.corrected.length} 个拼写：
+              {correctResult.corrected
                 .map((c) => c.original + ' → ' + c.corrected)
-                .join('，')
-            : '✓ 未发现拼写错误'}
+                .join('，')}
+            </p>
+          )}
+          {correctResult.removed.length === 0 &&
+            correctResult.corrected.length === 0 && (
+              <p className="text-slate-400">✓ 未发现需要处理的内容</p>
+            )}
         </div>
       )}
       <ul className="space-y-1 max-h-96 overflow-y-auto border rounded-lg p-2 mb-4 bg-white">

@@ -54,13 +54,14 @@ export const wordsApi = {
       body: JSON.stringify({ words }),
     }),
   correct: (words: string[]) =>
-    api<{ corrections: { original: string; corrected: string }[] }>(
-      '/words/correct',
-      {
-        method: 'POST',
-        body: JSON.stringify({ words }),
-      }
-    ),
+    api<{
+      words: string[];
+      removed: string[];
+      corrected: { original: string; corrected: string }[];
+    }>('/words/correct', {
+      method: 'POST',
+      body: JSON.stringify({ words }),
+    }),
 };
 
 export const articlesApi = {

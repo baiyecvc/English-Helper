@@ -187,28 +187,34 @@ export async function generateReview(
   );
 }
 
-// ===== 4. 拼写纠错 ======
+// ===== 4. 智能清洗（去噪声 + 纠错） ======
 
 export interface Correction {
   original: string;
   corrected: string;
 }
 
-export async function correctWords(words: string[]): Promise<Correction[]> {
-  const system = '你是英语拼写检查专家，擅长识别并纠正拼写错误的单词。';
+export interface CleanResult {
+  words: string[];
+  removed: string[];
+  corrected: Correction[];
+}
+
+export async function correctWords(words: string[]): Promise<CleanResult> {
+  const system = '你是英语教学助手，擅长从 OCR 识别结果中提取真正要背的单词。';
   const user = [
-    '请检查以下英语单词的拼写，找出拼写错误的单词并给出正确拼写。',
+    '用户上传了单词表，OCR 识别出下面这些词，但混入了噪声。',
     '',
-    '要求：',
-    '1. 只纠正明显拼写错误（如 recieve 改为 receive、tommorow 改为 tomorrow）；',
-    '2. 拼写正确的单词不要改动、不要出现在结果中；',
-    '3. 保持单词原形，不要变形（不加复数、不加时态）；',
-    '4. 忽略明显不是英文单词的噪声（纯数字、符号等）。',
+    '请帮我清洗，只保留"真正要背的单词"：',
+    '1. 去掉噪声：音标、词性标记（如 n. adj. v. adv.）、英文释义中的普通词（如 the、to、a、of、leave、someone、something 等释义用词）；',
+    '2. 保留真正的单词，纠正明显的拼写错误（如 recieve 改为 receive）；',
+    '3. 单词保持原形，不要变形（不加复数、不加时态）；',
+    '4. 去重（大小写、单复数视为同一个词）。',
     '',
-    '单词：' + words.join(', '),
+    '识别出的词：' + words.join(', '),
     '',
-    '请严格返回 JSON，格式：{"corrections":[{"original":"错误拼写","corrected":"正确拼写"}]}',
-    '只返回需要纠正的单词，正确的单词不要返回。',
+    '请严格返回 JSON，格式：',
+    '{"words":["真正的单词列表"],"removed":["被去掉的噪声词"],"corrected":[{"original":"拼错的词","corrected":"正确拼写"}]}',
   ].join('\n');
 
   const text = await chat([
@@ -216,11 +222,15 @@ export async function correctWords(words: string[]): Promise<Correction[]> {
     { role: 'user', content: user },
   ], true);
 
-  const parsed = parseJson<{ corrections: Correction[] }>(text);
-  return parsed.corrections.filter(
-    (c) =>
-      c.original &&
-      c.corrected &&
-      c.original.trim().toLowerCase() !== c.corrected.trim().toLowerCase()
-  );
+  const parsed = parseJson<CleanResult>(text);
+  return {
+    words: parsed.words ?? [],
+    removed: parsed.removed ?? [],
+    corrected: (parsed.corrected ?? []).filter(
+      (c) =>
+        c.original &&
+        c.corrected &&
+        c.original.trim().toLowerCase() !== c.corrected.trim().toLowerCase()
+    ),
+  };
 }

@@ -5,6 +5,7 @@ import WordConfirm from '../components/WordConfirm';
 import GroupEditor from '../components/GroupEditor';
 import ArticleView from '../components/ArticleView';
 import Loading from '../components/Loading';
+import Quote from '../components/Quote';
 import { wordsApi, articlesApi, vocabApi } from '../api/client';
 import type { WordGroup, ArticleGroup } from '../api/types';
 
@@ -17,12 +18,13 @@ interface Settings {
 }
 
 function parseWords(text: string): string[] {
-  const tokens = text.split(/[\s,;，；、]+/);
+  // 把非英文字母的字符（音标符号、词性点、中文、数字、标点等）全部替换成空格
+  const tokens = text.replace(/[^a-zA-Z]+/g, ' ').split(' ');
   const result: string[] = [];
   const seen = new Set<string>();
   for (const t of tokens) {
     const w = t.trim();
-    // 过滤单个字符（OCR 常把噪声/分隔符识别成单个字母）
+    // 过滤单个字母
     if (w.length <= 1) continue;
     if (w && !seen.has(w.toLowerCase())) {
       seen.add(w.toLowerCase());
@@ -178,6 +180,7 @@ export default function Home() {
 
       {step === 'input' && (
         <div>
+          <Quote />
           <h2 className="text-lg font-semibold mb-1">输入要背的单词</h2>
           <p className="text-sm text-slate-500 mb-4">
             拍照上传单词表，或手动粘贴单词（用空格、逗号、换行分隔）
