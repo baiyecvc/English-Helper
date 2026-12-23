@@ -1,9 +1,10 @@
 import { useState, useRef } from 'react';
 import type { ChangeEvent } from 'react';
-import Tesseract from 'tesseract.js';
+import { createWorker, PSM } from 'tesseract.js';
 import WordConfirm from '../components/WordConfirm';
 import GroupEditor from '../components/GroupEditor';
 import ArticleView from '../components/ArticleView';
+import Loading from '../components/Loading';
 import { wordsApi, articlesApi, vocabApi } from '../api/client';
 import type { WordGroup, ArticleGroup } from '../api/types';
 
@@ -21,6 +22,8 @@ function parseWords(text: string): string[] {
   const seen = new Set<string>();
   for (const t of tokens) {
     const w = t.trim();
+    // 过滤单个字符（OCR 常把噪声/分隔符识别成单个字母）
+    if (w.length <= 1) continue;
     if (w && !seen.has(w.toLowerCase())) {
       seen.add(w.toLowerCase());
       result.push(w);
@@ -64,9 +67,15 @@ export default function Home() {
     if (!file) return;
     setOcrLoading(true);
     setError('');
+    let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
     try {
-      const result = await Tesseract.recognize(file, 'eng');
-      const words = parseWords(result.data.text);
+      worker = await createWorker('eng');
+      // 单列文本模式：适合"每行一个单词"的单词表，减少噪声
+      await worker.setParameters({
+        tessedit_pageseg_mode: PSM.SINGLE_COLUMN,
+      });
+      const { data } = await worker.recognize(file);
+      const words = parseWords(data.text);
       if (words.length === 0) {
         setError('未识别到单词，请调整图片后重试');
         return;
@@ -76,6 +85,13 @@ export default function Home() {
     } catch (err) {
       setError('OCR 识别失败：' + (err as Error).message);
     } finally {
+      if (worker) {
+        try {
+          await worker.terminate();
+        } catch {
+          /* ignore */
+        }
+      }
       setOcrLoading(false);
       if (fileRef.current) fileRef.current.value = '';
     }
@@ -158,11 +174,7 @@ export default function Home() {
         </div>
       )}
 
-      {loading && (
-        <div className="mb-4 bg-blue-50 text-blue-600 text-sm rounded-lg px-4 py-2">
-          {loadingText || '请稍候…'}
-        </div>
-      )}
+      {loading && <Loading text={loadingText} />}
 
       {step === 'input' && (
         <div>

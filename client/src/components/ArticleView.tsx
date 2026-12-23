@@ -56,7 +56,7 @@ export default function ArticleView({
     <div className="relative">
       <h2 className="text-xl font-bold mb-4">{article.title}</h2>
       <p className="text-sm text-slate-400 mb-4">点击加粗单词查看释义</p>
-      <article className="text-base leading-8 text-slate-800 whitespace-pre-wrap">
+      <article className="text-base leading-7 sm:leading-8 text-slate-800 whitespace-pre-wrap">
         {renderContent()}
       </article>
 

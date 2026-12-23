@@ -146,7 +146,7 @@ export default function GroupEditor({
         + 新建分组
       </button>
 
-      <div className="grid grid-cols-3 gap-3 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
         <label className="text-sm">
           <span className="block text-slate-500 mb-1">目标场景</span>
           <select
